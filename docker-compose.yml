@@ -1,0 +1,31 @@
+# Para ejecutar solo el backend (repositorio backend independiente)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: wanderly
+      POSTGRES_USER: wanderly
+      POSTGRES_PASSWORD: wanderly
+    volumes:
+      - wanderly_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wanderly -d wanderly"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  backend:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DATABASE_URL: jdbc:postgresql://db:5432/wanderly
+      DATABASE_USERNAME: wanderly
+      DATABASE_PASSWORD: wanderly
+      JWT_SECRET: ${JWT_SECRET:-WanderlyDockerSecretKeyChangeInProduction32b!}
+      CORS_ORIGINS: http://localhost:5173,http://localhost:3000
+    ports:
+      - "8080:8080"
+volumes:
+  wanderly_pgdata:
